@@ -157,9 +157,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: JaroliftConfigEntry) -> 
     entry.runtime_data = hub
 
     _async_migrate_legacy_entities(hass, entry)
-    _async_register_hub_device(hass, entry)
+    hub_device_id = _async_register_hub_device(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _async_link_cover_devices(hass, entry, hub_device_id)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
@@ -194,23 +195,41 @@ def _async_migrate_legacy_entities(hass: HomeAssistant, entry: ConfigEntry) -> N
 
 
 @callback
-def _async_register_hub_device(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def _async_register_hub_device(hass: HomeAssistant, entry: ConfigEntry) -> str:
     """Device for the virtual Jarolift remote, linked to the sending remote."""
     dev_reg = dr.async_get(hass)
-    via_device = None
-    remote = er.async_get(hass).async_get(entry.data[CONF_REMOTE_ENTITY_ID])
-    if remote and remote.device_id:
-        remote_device = dev_reg.async_get(remote.device_id)
-        if remote_device and remote_device.identifiers:
-            via_device = next(iter(remote_device.identifiers))
-    dev_reg.async_get_or_create(
+    hub_device = dev_reg.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
         name=entry.title,
         manufacturer="Jarolift",
         model="KeeLoq transmitter (virtual)",
-        via_device=via_device,
     )
+    # The link is set with async_update_device: `via_device` is deprecated in
+    # async_get_or_create/DeviceInfo, `via_device_id` only exists there since 2026.11
+    remote = er.async_get(hass).async_get(entry.data[CONF_REMOTE_ENTITY_ID])
+    remote_device_id = remote.device_id if remote else None
+    if remote_device_id and dev_reg.async_get(remote_device_id) is None:
+        remote_device_id = None
+    _async_link_device(dev_reg, hub_device, remote_device_id)
+    return hub_device.id
+
+
+@callback
+def _async_link_cover_devices(hass: HomeAssistant, entry: ConfigEntry, hub_device_id: str) -> None:
+    """Show the cover devices as connected via the hub device."""
+    dev_reg = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(dev_reg, entry.entry_id):
+        if device.id != hub_device_id:
+            _async_link_device(dev_reg, device, hub_device_id)
+
+
+@callback
+def _async_link_device(
+    dev_reg: dr.DeviceRegistry, device: dr.DeviceEntry, via_device_id: str | None
+) -> None:
+    if device.via_device_id != via_device_id:
+        dev_reg.async_update_device(device.id, via_device_id=via_device_id)
 
 
 def _hub_for_call(hass: HomeAssistant, call: ServiceCall) -> JaroliftHub:

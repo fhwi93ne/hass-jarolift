@@ -39,7 +39,7 @@ class JaroliftEntity(Entity):
         self.cover_id = subentry.subentry_id
         data = subentry.data
         self.serial: int = data[CONF_SERIAL]
-        self.group: int = data[CONF_GROUP]
+        self.jarolift_group: int = data[CONF_GROUP]
         self.rep_count: int = data[CONF_REP_COUNT]
         self.rep_delay: float = data[CONF_REP_DELAY]
         self.reverse: bool = data[CONF_REVERSE]
@@ -49,13 +49,12 @@ class JaroliftEntity(Entity):
             name=subentry.title,
             manufacturer="Jarolift",
             model="Radio receiver",
-            serial_number=f"0x{self.serial:x} / group 0x{self.group:04x}",
-            via_device=(DOMAIN, entry.entry_id),
+            serial_number=f"0x{self.serial:x} / group 0x{self.jarolift_group:04x}",
         )
 
     def matches(self, payload: dict) -> bool:
         """True if a hub command notification is for this cover."""
-        return payload["serial"] == self.serial and payload["group"] == self.group
+        return payload["serial"] == self.serial and payload["group"] == self.jarolift_group
 
     def command_for(self, button: int | None, hold: bool) -> str | None:
         """What a button code means for this cover (honours `reverse`)."""

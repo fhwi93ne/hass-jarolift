@@ -25,7 +25,7 @@ BUTTONS = (
         key="learn",
         translation_key="learn",
         entity_category=EntityCategory.CONFIG,
-        press=lambda e: e.hub.async_learn(e.serial, e.group),
+        press=lambda e: e.hub.async_learn(e.serial, e.jarolift_group),
     ),
     JaroliftButtonDescription(
         key="clear",
@@ -33,7 +33,7 @@ BUTTONS = (
         entity_category=EntityCategory.CONFIG,
         # Easy to press by accident and the cover then has to be learned again
         entity_registry_enabled_default=False,
-        press=lambda e: e.hub.async_clear(e.serial, e.group),
+        press=lambda e: e.hub.async_clear(e.serial, e.jarolift_group),
     ),
     JaroliftButtonDescription(
         key="intermediate",
@@ -41,7 +41,7 @@ BUTTONS = (
         # Long press of stop: moves to the programmed intermediate position
         press=lambda e: e.hub.async_send_command(
             e.serial,
-            e.group,
+            e.jarolift_group,
             BUTTON_STOP,
             rep_count=e.rep_count,
             rep_delay=e.rep_delay,

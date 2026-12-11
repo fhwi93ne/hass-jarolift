@@ -229,7 +229,7 @@ class JaroliftCover(JaroliftEntity, CoverEntity, RestoreEntity):
     async def _async_press(self, button: int, command: str) -> datetime:
         return await self.hub.async_send_command(
             self.serial,
-            self.group,
+            self.jarolift_group,
             button,
             rep_count=self.rep_count,
             rep_delay=self.rep_delay,
